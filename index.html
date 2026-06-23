@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vương Quốc Sóc Nâu - Tách Gộp Phạm Vi 8</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts cho mầm non -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #FFF5E4 0%, #FFE3E1 50%, #DFF6FF 100%);
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+        .kids-title {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Hiệu ứng mây bay bập bềnh phía sau */
+        @keyframes cloud-float {
+            0% { transform: translateX(-10%) translateY(0px); }
+            50% { transform: translateX(5%) translateY(-10px); }
+            100% { transform: translateX(-10%) translateY(0px); }
+        }
+        .cloud-animation {
+            animation: cloud-float 25s ease-in-out infinite;
+        }
+        /* Hiệu ứng nổi bập bềnh của hộp thoại */
+        @keyframes gentle-float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1deg); }
+        }
+        .floating {
+            animation: gentle-float 4s ease-in-out infinite;
+        }
+        /* Hiệu ứng nảy múa khi thắng cuộc */
+        @keyframes dance {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.05); }
+        }
+        .winner-dance {
+            animation: dance 0.6s ease-in-out infinite;
+        }
+        /* Đồng hồ lắc lư lo lắng khi hết giờ */
+        @keyframes panic-shake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20%, 60% { transform: rotate(-8deg) scale(1.1); }
+            40%, 80% { transform: rotate(8deg) scale(1.1); }
+        }
+        .panic-active {
+            animation: panic-shake 0.5s infinite;
+        }
+        /* Kéo thả mượt trên thiết bị di động */
+        .draggable-item {
+            touch-action: none;
+            cursor: grab;
+        }
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+        .returning-smooth {
+            transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* THIẾT LẬP LÀM ĐẸP IN ẤN TRỰC TIẾP RA GIẤY A4 */
+        @media print {
+            body {
+                background: white !important;
+            }
+            body * {
+                visibility: hidden; /* Ẩn toàn bộ giao diện game */
+            }
+            #qr-modal, #qr-modal * {
+                visibility: visible; /* Chỉ hiển thị hộp thoại QR */
+            }
+            #qr-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            #printable-card, #printable-card * {
+                visibility: visible; /* Chỉ hiển thị thẻ in */
+            }
+            #printable-card {
+                border: 4px dashed #6366f1 !important;
+                border-radius: 24px !important;
+                padding: 40px !important;
+                margin: 40px auto !important;
+                max-width: 450px !important;
+                background: #f8fafc !important;
+                box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1) !important;
+                page-break-inside: avoid;
+            }
+            #qr-modal button, 
+            #qr-modal input, 
+            #qr-modal label, 
+            #qr-modal p, 
+            #qr-modal div:not(#printable-card):not(#printable-card *) {
+                display: none !important; /* Ẩn các nút điều khiển, ô nhập liệu */
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-6 relative overflow-hidden">
+
+    <!-- Mây trang trí nền trời thơ mộng -->
+    <div class="absolute inset-0 pointer-events-none z-0 opacity-40">
+        <div class="absolute top-10 left-10 w-48 h-16 bg-white rounded-full cloud-animation"></div>
+        <div class="absolute top-32 right-12 w-64 h-20 bg-white rounded-full cloud-animation" style="animation-delay: -5s;"></div>
+        <div class="absolute bottom-20 left-20 w-56 h-16 bg-white rounded-full cloud-animation" style="animation-delay: -10s;"></div>
+    </div>
+
+    <!-- CANVAS PHÁO HOA ĂN MỪNG -->
+    <canvas id="confetti-canvas" class="absolute inset-0 pointer-events-none z-50 w-full h-full hidden"></canvas>
+
+    <header class="max-w-4xl w-full mx-auto bg-white/90 backdrop-blur-md rounded-3xl p-4 shadow-xl border-2 border-amber-200 flex justify-between items-center z-10 relative">
+        <div class="flex items-center gap-3">
+            <button onclick="goHome()" class="bg-gradient-to-r from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 text-white rounded-full p-2.5 shadow-md transition-all active:scale-95" title="Quay lại Trang Chủ">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+            </button>
+            <h1 class="kids-title text-xl md:text-2xl font-bold text-amber-600 tracking-wide hidden sm:block">Vương Quốc Sóc Nâu</h1>
+        </div>
+
+        <!-- Chỉ số: Điểm, Đồng hồ, QR code, Bật tắt tiếng -->
+        <div class="flex items-center gap-2 md:gap-3">
+            <!-- Điểm sao vàng -->
+            <div class="bg-yellow-100 px-3 py-1.5 md:px-4 md:py-2 rounded-full border-2 border-yellow-300 flex items-center gap-1.5 shadow-md">
+                <span class="text-xl md:text-2xl">⭐</span>
+                <span id="score-val" class="font-extrabold text-sm md:text-lg text-amber-700">0</span>
+            </div>
+
+            <!-- Đồng hồ quả sồi đếm ngược -->
+            <button id="timer-box" onclick="toggleTimer()" class="bg-orange-100 px-3 py-1.5 md:px-4 md:py-2 rounded-full border-2 border-orange-300 flex items-center gap-1.5 shadow-md transition-all hover:bg-orange-200" title="Bấm để Tắt/Bật đồng hồ">
+                <span id="timer-icon" class="text-xl md:text-2xl">🌰</span>
+                <span id="timer-text" class="font-extrabold text-sm md:text-lg text-orange-700">45s</span>
+            </button>
+
+            <!-- Nút Tạo mã QR Chia sẻ nhanh -->
+            <button onclick="openQrModal()" class="bg-indigo-400 hover:bg-indigo-500 text-white rounded-full p-2.5 shadow-md transition-all active:scale-95" title="Tạo mã QR chia sẻ">
+                <span class="text-xl">📱</span>
+            </button>
+
+            <!-- Nút Âm thanh -->
+            <button id="sound-btn" onclick="toggleSound()" class="bg-purple-400 text-white rounded-full p-2.5 shadow-md hover:bg-purple-500 transition-all active:scale-95" title="Bật/Tắt tiếng">
+                <span id="sound-icon" class="text-xl">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- KHU VỰC HIỂN THỊ CÁC MÀN CHƠI -->
+    <main class="flex-grow flex items-center justify-center my-4 md:my-6 z-10 w-full max-w-4xl mx-auto px-2">
+        
+        <div id="screen-menu" class="w-full max-w-xl bg-white/95 rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-amber-300 text-center floating">
+            <!-- Vẽ Sóc Nâu bằng SVG sinh động -->
+            <div class="w-40 h-40 mx-auto mb-4 winner-dance flex justify-center">
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <!-- Đuôi Sóc -->
+                    <path d="M 65 70 C 85 70 95 40 85 25 C 75 10 60 20 65 40 C 70 60 55 65 45 65" fill="#C05C1D" stroke="#873E11" stroke-width="2"/>
+                    <!-- Thân Sóc -->
+                    <circle cx="45" cy="65" r="22" fill="#E07A2F" stroke="#873E11" stroke-width="2"/>
+                    <circle cx="45" cy="62" r="14" fill="#FFF3E0" />
+                    <!-- Đầu Sóc -->
+                    <circle cx="45" cy="40" r="18" fill="#E07A2F" stroke="#873E11" stroke-width="2"/>
+                    <!-- Tai Sóc -->
+                    <polygon points="32,28 36,12 44,24" fill="#C05C1D" stroke="#873E11" stroke-width="2"/>
+                    <polygon points="58,28 54,12 46,24" fill="#C05C1D" stroke="#873E11" stroke-width="2"/>
+                    <!-- Mắt Sóc -->
+                    <circle cx="39" cy="36" r="3" fill="#000"/>
+                    <circle cx="39" cy="35" r="1" fill="#FFF"/>
+                    <circle cx="51" cy="36" r="3" fill="#000"/>
+                    <circle cx="51" cy="35" r="1" fill="#FFF"/>
+                    <!-- Mũi miệng -->
+                    <polygon points="43,41 47,41 45,44" fill="#873E11"/>
+                    <path d="M 42 46 Q 45 49 48 46" fill="none" stroke="#873E11" stroke-width="2"/>
+                    <!-- Hai tay ôm quả sồi -->
+                    <path d="M 30 65 Q 40 65 40 60" fill="none" stroke="#873E11" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M 60 65 Q 50 65 50 60" fill="none" stroke="#873E11" stroke-width="3" stroke-linecap="round"/>
+                    <ellipse cx="45" cy="58" rx="8" ry="7" fill="#8D6E63" stroke="#5D4037" stroke-width="1.5"/>
+                    <path d="M 37 57 Q 45 52 53 57" fill="#5D4037"/>
+                </svg>
+            </div>
+            <h2 class="kids-title text-3xl md:text-4xl font-extrabold text-amber-600 mb-2">Sóc Nâu Tách Gộp Số 8</h2>
+            <p class="text-gray-600 text-base md:text-lg font-medium mb-4">Chào mừng bé yêu 5 tuổi đến với vùng đất toán học diệu kỳ! Bé hãy giúp chú Sóc Nâu thu hoạch và chia hạt dẻ ngọt ngào nhé!</p>
+            
+            <div class="bg-amber-50 rounded-2xl p-4 border-2 border-amber-100 text-left mb-6 text-sm text-amber-900">
+                <h4 class="font-bold mb-1 flex items-center gap-1.5 text-amber-700">✨ Nhiệm vụ của bé:</h4>
+                <ul class="space-y-1 list-disc list-inside">
+                    <li>Kéo thả các trái cây hoặc nấm vào các giỏ tương thích.</li>
+                    <li>Nút <span class="bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-semibold">🔊 Nghe cô giáo</span> sẽ giúp bé nghe hướng dẫn nói bất kỳ lúc nào.</li>
+                    <li>Hãy trả lời đúng cả 5 câu đố để đạt danh hiệu cao nhất!</li>
+                </ul>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button onclick="startGame()" class="w-full bg-gradient-to-r from-orange-400 to-amber-500 text-white font-bold text-2xl py-4 rounded-2xl shadow-xl hover:-translate-y-1 active:translate-y-0.5 active:scale-95 transition-all">
+                    Vào Chơi Ngay Thôi! 🚀
+                </button>
+                
+                <button onclick="openQrModal()" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-2 border-indigo-200 font-bold py-3 rounded-2xl shadow active:scale-95 transition-all text-sm md:text-base flex items-center justify-center gap-2">
+                    <span>📱</span> Tạo Thẻ Mã QR Để Chia Sẻ
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN CHƠI GAME CHÍNH -->
+        <div id="screen-game" class="w-full bg-white/95 rounded-3xl p-4 md:p-6 shadow-2xl border-4 border-amber-300 hidden flex flex-col justify-between min-h-[500px]">
+            
+            <!-- Phần chỉ dẫn bài học -->
+            <div class="text-center mb-4">
+                <div class="flex justify-between items-center px-2 mb-2">
+                    <span id="progress-text" class="bg-amber-100 text-amber-700 font-extrabold px-3 py-1.5 rounded-full text-xs md:text-sm">Câu hỏi: 1/5</span>
+                    <!-- Ngôi sao tiến độ xinh xắn -->
+                    <div id="stars-track" class="flex gap-1 text-sm md:text-base">
+                        <!-- Sẽ tự động vẽ 5 ngôi sao rỗng/đầy -->
+                    </div>
+                    <button onclick="speakQuestion()" class="bg-purple-100 hover:bg-purple-200 text-purple-700 font-bold px-3 py-1.5 rounded-full text-xs md:text-sm flex items-center gap-1 transition-all active:scale-95">
+                        <span>🔊</span> <span>Nghe cô giáo</span>
+                    </button>
+                </div>
+                <h3 id="question-text" class="kids-title text-xl md:text-2xl font-extrabold text-amber-800 leading-snug">
+                    Đang chuẩn bị câu đố cho bé...
+                </h3>
+            </div>
+
+            <div id="game-workspace" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch flex-grow py-4 relative">
+                
+                <!-- GIỎ TRÁI -->
+                <div id="basket-left" class="md:col-span-4 bg-orange-50 rounded-3xl p-4 border-2 border-dashed border-orange-300 flex flex-col justify-between items-center relative transition-colors">
+                    <div class="text-center w-full">
+                        <span id="basket-left-title" class="font-extrabold text-orange-700 text-sm md:text-base">Giỏ Trái</span>
+                        <!-- Hiển thị lượng quả / mục tiêu -->
+                        <div id="basket-left-counter" class="text-xl md:text-2xl font-extrabold text-orange-600 bg-white px-3 py-1 rounded-full shadow-sm border border-orange-200 mt-1 max-w-[100px] mx-auto">
+                            0/4
+                        </div>
+                    </div>
+                    <!-- Chứa vật phẩm kéo thả -->
+                    <div id="basket-left-items" class="flex flex-wrap gap-2 justify-center items-center w-full min-h-[90px] md:min-h-[140px] p-2 mt-2 bg-white/40 rounded-2xl"></div>
+                </div>
+
+                <!-- KHO HÀNG / KHO QUẢ CHỜ Ở GIỮA -->
+                <div id="pool-center" class="md:col-span-4 bg-yellow-50 rounded-3xl p-4 border-2 border-yellow-200 flex flex-col justify-between items-center relative">
+                    <div class="text-center w-full">
+                        <span id="pool-title" class="font-extrabold text-yellow-700 text-sm md:text-base">Hạt Dẻ Chờ</span>
+                        <div id="pool-counter" class="text-sm md:text-base font-extrabold text-yellow-600 bg-white px-3 py-0.5 rounded-full border border-yellow-100 mt-1 max-w-[120px] mx-auto">8 quả</div>
+                    </div>
+                    <!-- Chứa vật phẩm chính ban đầu -->
+                    <div id="pool-items" class="flex flex-wrap gap-2 justify-center items-center w-full min-h-[100px] md:min-h-[160px] p-2 mt-2 bg-white/40 rounded-2xl relative"></div>
+                </div>
+
+                <!-- GIỎ PHẢI -->
+                <div id="basket-right" class="md:col-span-4 bg-purple-50 rounded-3xl p-4 border-2 border-dashed border-purple-300 flex flex-col justify-between items-center relative transition-colors">
+                    <div class="text-center w-full">
+                        <span id="basket-right-title" class="font-extrabold text-purple-700 text-sm md:text-base">Giỏ Phải</span>
+                        <!-- Hiển thị lượng quả / mục tiêu -->
+                        <div id="basket-right-counter" class="text-xl md:text-2xl font-extrabold text-purple-600 bg-white px-3 py-1 rounded-full shadow-sm border border-purple-200 mt-1 max-w-[100px] mx-auto">
+                            0/4
+                        </div>
+                    </div>
+                    <!-- Chứa vật phẩm kéo thả -->
+                    <div id="basket-right-items" class="flex flex-wrap gap-2 justify-center items-center w-full min-h-[90px] md:min-h-[140px] p-2 mt-2 bg-white/40 rounded-2xl"></div>
+                </div>
+
+            </div>
+
+            <!-- THANH ĐIỀU KHIỂN & KIỂM TRA ĐÁP ÁN -->
+            <div class="flex gap-4 justify-center pt-4 border-t border-gray-100">
+                <button onclick="resetCurrentQuestion()" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3.5 px-6 rounded-2xl active:scale-95 transition-all shadow-md">
+                    Xếp Lại 🔄
+                </button>
+                <button onclick="checkAnswer()" class="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-bold py-3.5 px-10 rounded-2xl text-xl active:scale-95 transition-all shadow-lg shadow-emerald-200">
+                    Xong Rồi Cô Ơi! 🐿️
+                </button>
+            </div>
+
+        </div>
+
+        <!-- MÀN HÌNH TỔNG KẾT CUỐI TRÒ CHƠI -->
+        <div id="screen-summary" class="w-full max-w-lg bg-white rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-yellow-300 hidden text-center animate-fade-in relative">
+            <div class="text-8xl mb-4 winner-dance" id="summary-medal">🏆</div>
+            <h2 class="kids-title text-3xl md:text-4xl font-extrabold text-amber-500 mb-2" id="summary-title">Bé Giỏi Quá!</h2>
+            <p class="text-xl text-gray-700 font-bold mb-4" id="summary-badge">Thần Đồng Số Học ⭐</p>
+            
+            <div class="bg-yellow-50 rounded-2xl p-6 border-2 border-yellow-100 max-w-sm mx-auto mb-6 flex flex-col gap-3">
+                <div class="flex justify-between items-center text-lg">
+                    <span class="text-gray-600 font-semibold">Bé làm đúng:</span>
+                    <span class="font-extrabold text-emerald-600 text-2xl" id="summary-correct">0/5 câu</span>
+                </div>
+                <div class="flex justify-between items-center text-lg">
+                    <span class="text-gray-600 font-semibold">Sao thưởng đạt được:</span>
+                    <span class="font-extrabold text-amber-600 text-2xl" id="summary-score">+0 ⭐</span>
+                </div>
+            </div>
+
+            <p class="text-gray-600 font-medium mb-6 text-sm md:text-base px-2" id="summary-feedback">Bé rất xuất sắc!</p>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="goHome()" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-2xl shadow active:scale-95 transition-all text-sm md:text-base">
+                    Menu Chính 🏠
+                </button>
+                <button onclick="startGame()" class="bg-gradient-to-r from-orange-400 to-amber-500 text-white font-bold py-3 px-4 rounded-2xl shadow-lg active:scale-95 transition-all text-sm md:text-base">
+                    Chơi Lại Lượt Mới 🚀
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL TẠO MÃ QR & IN THẺ CHƠI GAME CHUYÊN NGHIỆP -->
+    <div id="qr-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full text-center border-4 border-indigo-300 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 font-bold text-2xl">&times;</button>
+            
+            <h3 class="kids-title text-2xl font-extrabold text-indigo-600 mb-2">Thẻ QR Trò Chơi Lớp Học</h3>
+            <p class="text-xs text-gray-500 mb-4 font-semibold">Quét mã bằng điện thoại hoặc iPad để bé vào học đếm ngay!</p>
+            
+            <!-- Mẫu thẻ học tập có thể in trực tiếp (Sử dụng CSS để tùy biến in ấn) -->
+            <div id="printable-card" class="bg-indigo-50/50 p-6 rounded-2xl border-2 border-dashed border-indigo-300 mb-6 flex flex-col items-center">
+                <div class="flex items-center gap-1.5 mb-1.5">
+                    <span class="text-xl">🌰</span>
+                    <span class="text-xs font-bold text-indigo-700 tracking-wide">TRÒ CHƠI TOÁN HỌC TRỰC TUYẾN</span>
+                </div>
+                <span class="kids-title text-xl font-extrabold text-amber-600">Sóc Nâu Tách Gộp Số 8</span>
+                <p class="text-[11px] text-gray-500 italic mt-1 text-center">Phương pháp trực quan sinh động dành cho bé mầm non 5 tuổi</p>
+                
+                <!-- Hình ảnh QR Code sinh tự động -->
+                <div class="bg-white p-4 rounded-2xl my-4 shadow-md border-2 border-indigo-100 flex items-center justify-center">
+                    <img id="qr-image" src="" alt="Mã QR Game" class="w-44 h-44">
+                </div>
+                
+                <span class="text-xs text-indigo-500 font-bold bg-white px-3 py-1 rounded-full shadow-sm border border-indigo-100 mb-2" id="qr-current-link-text">Đang tải liên kết...</span>
+                <p class="text-[10px] text-gray-400 font-medium">Bố mẹ hãy quét mã này để cùng bé tập tách gộp nhé!</p>
+            </div>
+
+            <!-- Tùy chỉnh liên kết khi chạy Offline/Localhost -->
+            <div class="text-left mb-6 bg-slate-50 p-3 rounded-xl border border-gray-100 text-xs">
+                <label class="block font-bold text-gray-600 mb-1">🔗 Đường dẫn trò chơi của bạn:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="qr-url-input" class="flex-grow p-2.5 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500" placeholder="https://...">
+                    <button onclick="updateCustomQr()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-4 rounded-xl transition-all">Đổi</button>
+                </div>
+                <p id="local-warning" class="text-amber-600 mt-2 font-medium text-[11px] hidden">⚠️ Lưu ý: Bạn đang chơi game trên máy tính. Hãy dán liên kết web trực tuyến (GitHub / Google Apps Script) vào ô phía trên để mã QR hoạt động chuẩn nhé!</p>
+            </div>
+
+            <!-- Các nút tương tác -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="copyGameUrl()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3.5 rounded-xl transition-all active:scale-95 text-sm flex items-center justify-center gap-1.5">
+                    📋 Sao Chép Link
+                </button>
+                <button onclick="printQrCard()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3.5 rounded-xl transition-all active:scale-95 text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-100">
+                    🖨️ In Thẻ QR Lớp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHẢN HỒI MODAL (CHÚC MỪNG HOẶC GỢI Ý KHI CHƯA ĐÚNG) -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-sm w-full text-center border-4 border-yellow-300 shadow-2xl transform scale-90 transition-transform">
+            <div id="feedback-emoji" class="text-7xl mb-4 winner-dance">🎉</div>
+            <h3 id="feedback-title" class="kids-title text-2xl md:text-3xl font-extrabold text-amber-500 mb-2">Chính Xác!</h3>
+            <p id="feedback-text" class="text-gray-600 font-medium mb-6 text-sm md:text-base">Bé thật là thông minh!</p>
+            <button id="feedback-next-btn" onclick="nextQuestion()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xl font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95">
+                Chơi Tiếp Thôi! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- FOOTER CHỈ DẪN -->
+    <footer class="text-center text-gray-500 text-xs md:text-sm mt-4 font-semibold z-10">
+        <p>🍭 Thiết kế đặc biệt cho bé mầm non 5 tuổi học toán Tách Gộp số 8 🍭</p>
+    </footer>
+
+    <!-- LOGIC CHƯƠNG TRÌNH CHÍNH (JS) -->
+    <script>
+        // CẤU HÌNH THÔNG SỐ VÀ TRẠNG THÁI TRÒ CHƠI
+        const state = {
+            score: 0,
+            soundEnabled: true,
+            timerSettingEnabled: true, // Cho phép cấu hình Bật/Tắt đếm ngược
+            
+            currentQuestionIdx: 0,
+            maxQuestions: 5,
+            correctAnswersCount: 0,
+            questionHistory: [], // Lưu trữ lịch sử trả lời của 5 câu (để vẽ thanh tiến trình)
+            
+            // 5 câu hỏi Tách và Gộp trong phạm vi 8 cực chuẩn giáo dục mầm non
+            questions: [
+                {
+                    type: 'split',
+                    fruit: 'strawberry',
+                    totalCount: 8,
+                    leftTarget: 3,
+                    rightTarget: 5,
+                    leftTitle: 'Đĩa Sứ (3)',
+                    rightTitle: 'Đĩa Gỗ (5)',
+                    poolTitle: '8 Quả Dâu Tây 🍓',
+                    text: 'Bé yêu ơi! Hãy chia <span class="text-red-500 font-extrabold">8 quả dâu tây</span> làm hai phần: một phần <span class="text-orange-500 font-extrabold">3 quả</span> và một phần <span class="text-purple-500 font-extrabold">5 quả</span> nhé!',
+                    speech: 'Bé yêu ơi! Hãy chia tám quả dâu tây làm hai phần: một phần ba quả và một phần năm quả nhé!'
+                },
+                {
+                    type: 'combine',
+                    fruit: 'orange',
+                    totalCount: 8,
+                    leftCount: 4,
+                    rightCount: 4,
+                    centerTarget: 8,
+                    leftTitle: 'Giỏ Trái (4)',
+                    rightTitle: 'Giỏ Phải (4)',
+                    poolTitle: 'Giỏ Đựng Cam (Gộp 8)',
+                    text: 'Phía bên trái có <span class="text-orange-500 font-extrabold">4 quả cam</span>, bên phải có <span class="text-purple-500 font-extrabold">4 quả cam</span>. Bé hãy gộp tất cả vào giỏ ở giữa để được <span class="text-red-500 font-extrabold">8 quả cam</span> nhé!',
+                    speech: 'Phía bên trái có bốn quả cam, bên phải có bốn quả cam. Bé hãy gộp tất cả vào giỏ ở giữa để được tám quả cam nhé!'
+                },
+                {
+                    type: 'split',
+                    fruit: 'carrot',
+                    totalCount: 8,
+                    leftTarget: 4,
+                    rightTarget: 4,
+                    leftTitle: 'Hộp Đỏ (4)',
+                    rightTitle: 'Hộp Xanh (4)',
+                    poolTitle: '8 Củ Cà Rốt 🥕',
+                    text: 'Bé giỏi quá! Bé hãy giúp Sóc chia đều <span class="text-red-500 font-extrabold">8 củ cà rốt</span> thành hai phần bằng nhau: mỗi hộp có <span class="text-orange-500 font-extrabold">4 củ</span> nào!',
+                    speech: 'Bé giỏi quá! Bé hãy giúp Sóc chia đều tám củ cà rốt thành hai phần bằng nhau: mỗi hộp có bốn củ nào!'
+                },
+                {
+                    type: 'combine',
+                    fruit: 'mushroom',
+                    totalCount: 8,
+                    leftCount: 2,
+                    rightCount: 6,
+                    centerTarget: 8,
+                    leftTitle: 'Giỏ Nhỏ (2)',
+                    rightTitle: 'Giỏ Lớn (6)',
+                    poolTitle: 'Thảm Cỏ Xanh (Gộp 8)',
+                    text: 'Ở giỏ trái có <span class="text-orange-500 font-extrabold">2 cây nấm</span>, giỏ phải có <span class="text-purple-500 font-extrabold">6 cây nấm</span>. Bé hãy kéo gộp tất cả về thảm cỏ ở giữa để đủ <span class="text-red-500 font-extrabold">8 cây nấm</span> nhé!',
+                    speech: 'Ở giỏ bên trái có hai cây nấm, giỏ bên phải có sáu cây nấm. Bé hãy kéo gộp tất cả về thảm cỏ ở giữa để đủ tám cây nấm nhé!'
+                },
+                {
+                    type: 'split',
+                    fruit: 'apple',
+                    totalCount: 8,
+                    leftTarget: 2,
+                    rightTarget: 6,
+                    leftTitle: 'Khay Nhỏ (2)',
+                    rightTitle: 'Khay Lớn (6)',
+                    poolTitle: '8 Quả Táo Đỏ 🍎',
+                    text: 'Câu đố cuối cùng nè! Bé hãy tách <span class="text-red-500 font-extrabold">8 quả táo đỏ</span> thành hai phần: một phần <span class="text-orange-500 font-extrabold">2 quả</span> và một phần <span class="text-purple-500 font-extrabold">6 quả</span> thật chính xác nhé!',
+                    speech: 'Câu đố cuối cùng nè! Bé hãy tách tám quả táo đỏ thành hai phần: một phần hai quả và một phần sáu quả thật chính xác nhé!'
+                }
+            ],
+            
+            // Thời gian đếm ngược
+            timeLeft: 45,
+            timerId: null,
+            timerRunning: false
+        };
+
+        // HỆ THỐNG ÂM THANH SỬ DỤNG WEB AUDIO API
+        let audioCtx = null;
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!state.soundEnabled) return;
+            initAudioContext();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // Đô (C5)
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // Mi (E5)
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // Sol (G5)
+                osc.frequency.setValueAtTime(1046.50, now + 0.3); // Đố (C6)
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start();
+                osc.stop(now + 0.5);
+            } 
+            else if (type === 'drag-pop') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(500, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start();
+                osc.stop(now + 0.08);
+            }
+            else if (type === 'drop-in') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(250, now + 0.1);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start();
+                osc.stop(now + 0.1);
+            }
+            else if (type === 'buzz-fail') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start();
+                osc.stop(now + 0.3);
+            }
+            else if (type === 'tick') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1500, now);
+                gain.gain.setValueAtTime(0.02, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                osc.start();
+                osc.stop(now + 0.05);
+            }
+        }
+
+        // PHÁT GIỌNG NÓI TIẾNG VIỆT
+        function speakText(text) {
+            if (!state.soundEnabled) return;
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'vi-VN';
+                utterance.rate = 0.95; // Giọng đọc thong thả, ngọt ngào dễ hiểu cho bé 5 tuổi
+                utterance.pitch = 1.25; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // TẮT/BẬT TIẾNG
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('sound-btn');
+            const icon = document.getElementById('sound-icon');
+            if (state.soundEnabled) {
+                btn.className = "bg-purple-400 text-white rounded-full p-2.5 shadow-md hover:bg-purple-500 transition-all active:scale-95";
+                icon.textContent = "🔊";
+                initAudioContext();
+                playSound('drag-pop');
+                speakText("Đã bật âm thanh chỉ dẫn.");
+            } else {
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+                btn.className = "bg-gray-400 text-white rounded-full p-2.5 shadow-md hover:bg-gray-500 transition-all active:scale-95";
+                icon.textContent = "🔇";
+            }
+        }
+
+        // CHUYỂN ĐỔI GIAO DIỆN MÀN HÌNH
+        function showScreen(screenId) {
+            const screens = ['screen-menu', 'screen-game', 'screen-summary'];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (id === screenId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        function goHome() {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            pauseTimer();
+            playSound('drag-pop');
+            showScreen('screen-menu');
+        }
+
+        // BỘ CHỨA ĐỒ HỌA SVG CỰC ĐẸP CHO QUẢ VÀ NẤM
+        const svgGraphics = {
+            strawberry: `<svg viewBox="0 0 100 100" class="w-12 h-12 md:w-14 md:h-14">
+                <path d="M50,15 C20,15 15,65 50,90 C85,65 80,15 50,15" fill="#E91E63" stroke="#C2185B" stroke-width="2"/>
+                <path d="M50,15 C42,10 35,2 40,5 C45,8 48,15 50,15" fill="#4CAF50" />
+                <path d="M50,15 C58,10 65,2 60,5 C55,8 52,15 50,15" fill="#4CAF50" />
+                <circle cx="35" cy="40" r="1.5" fill="#FFEB3B"/>
+                <circle cx="45" cy="45" r="1.5" fill="#FFEB3B"/>
+                <circle cx="55" cy="38" r="1.5" fill="#FFEB3B"/>
+                <circle cx="65" cy="50" r="1.5" fill="#FFEB3B"/>
+                <circle cx="40" cy="65" r="1.5" fill="#FFEB3B"/>
+                <circle cx="50" cy="60" r="1.5" fill="#FFEB3B"/>
+                <circle cx="60" cy="68" r="1.5" fill="#FFEB3B"/>
+            </svg>`,
+            orange: `<svg viewBox="0 0 100 100" class="w-12 h-12 md:w-14 md:h-14">
+                <circle cx="50" cy="52" r="38" fill="#FF9800" stroke="#F57C00" stroke-width="2"/>
+                <ellipse cx="50" cy="52" rx="36" ry="36" fill="#FFA726"/>
+                <circle cx="50" cy="14" r="3" fill="#4CAF50"/>
+                <path d="M 50 14 Q 58 8 52 2" fill="none" stroke="#4CAF50" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="50" cy="52" r="4" fill="#FFE082"/>
+                <line x1="50" y1="52" x2="50" y2="16" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="86" y2="52" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="50" y2="88" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="14" y2="52" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="75" y2="27" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="25" y2="77" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="75" y2="77" stroke="#FFE082" stroke-width="1.5"/>
+                <line x1="50" y1="52" x2="25" y2="27" stroke="#FFE082" stroke-width="1.5"/>
+            </svg>`,
+            carrot: `<svg viewBox="0 0 100 100" class="w-12 h-12 md:w-14 md:h-14">
+                <path d="M40,10 Q60,10 55,20 L30,90 Q40,92 45,90 L60,20 Q65,10 40,10" fill="#FF5722" stroke="#E64A19" stroke-width="2"/>
+                <path d="M48,15 L48,2 C45,0 40,2 45,6" fill="none" stroke="#4CAF50" stroke-width="4" stroke-linecap="round"/>
+                <path d="M48,15 L58,3 C55,1 50,3 52,7" fill="none" stroke="#4CAF50" stroke-width="4" stroke-linecap="round"/>
+                <path d="M48,15 L38,3 C35,1 30,3 32,7" fill="none" stroke="#4CAF50" stroke-width="4" stroke-linecap="round"/>
+                <line x1="42" y1="35" x2="58" y2="35" stroke="#D84315" stroke-width="2"/>
+                <line x1="38" y1="50" x2="52" y2="50" stroke="#D84315" stroke-width="2"/>
+                <line x1="34" y1="65" x2="46" y2="65" stroke="#D84315" stroke-width="2"/>
+            </svg>`,
+            mushroom: `<svg viewBox="0 0 100 100" class="w-12 h-12 md:w-14 md:h-14">
+                <path d="M 50 45 Q 20 45 20 25 Q 50 10 80 25 Q 80 45 50 45" fill="#E53935" stroke="#B71C1C" stroke-width="2"/>
+                <path d="M 38 45 L 38 80 Q 38 90 50 90 Q 62 90 62 80 L 62 45" fill="#FFF3E0" stroke="#D7CCC8" stroke-width="2"/>
+                <circle cx="35" cy="22" r="5" fill="#FFF"/>
+                <circle cx="50" cy="18" r="6" fill="#FFF"/>
+                <circle cx="65" cy="24" r="5" fill="#FFF"/>
+                <circle cx="50" cy="35" r="4" fill="#FFF"/>
+            </svg>`,
+            apple: `<svg viewBox="0 0 100 100" class="w-12 h-12 md:w-14 md:h-14">
+                <path d="M50,22 C40,16 18,22 18,48 C18,78 45,88 50,88 C55,88 82,78 82,48 C82,22 60,16 50,22 Z" fill="#F44336" stroke="#D32F2F" stroke-width="2"/>
+                <path d="M50,22 Q52,12 58,8" fill="none" stroke="#795548" stroke-width="3" stroke-linecap="round"/>
+                <path d="M54,12 Q64,10 66,16 Q58,18 54,12" fill="#4CAF50"/>
+                <ellipse cx="32" cy="40" rx="3" ry="10" fill="#FFCDD2" opacity="0.4" transform="rotate(-15, 32, 40)"/>
+            </svg>`
+        };
+
+        // BẮT ĐẦU VÒNG CHƠI MỚI
+        function startGame() {
+            playSound('drag-pop');
+            state.score = 0;
+            state.currentQuestionIdx = 0;
+            state.correctAnswersCount = 0;
+            state.questionHistory = Array(state.maxQuestions).fill('pending'); // 'pending', 'correct', 'incorrect'
+            
+            document.getElementById('score-val').textContent = '0';
+            
+            showScreen('screen-game');
+            loadQuestion(0);
+        }
+
+        // ĐỒNG HỒ ĐẾM NGƯỢC
+        function startTimer() {
+            clearInterval(state.timerId);
+            state.timeLeft = 45;
+            state.timerRunning = true;
+            updateTimerDisplay();
+
+            state.timerId = setInterval(() => {
+                if (!state.timerSettingEnabled) return; 
+                
+                state.timeLeft--;
+                updateTimerDisplay();
+
+                if (state.timeLeft <= 10 && state.timeLeft > 0) {
+                    playSound('tick');
+                }
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerId);
+                    state.timerRunning = false;
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(state.timerId);
+        }
+
+        function resumeTimer() {
+            if (!state.timerRunning) return;
+            startTimer();
+        }
+
+        function toggleTimer() {
+            playSound('drag-pop');
+            state.timerSettingEnabled = !state.timerSettingEnabled;
+            const timerBox = document.getElementById('timer-box');
+            
+            if (state.timerSettingEnabled) {
+                timerBox.classList.remove('bg-gray-200');
+                timerBox.classList.add('bg-orange-100');
+                startTimer();
+                speakText("Đã mở đồng hồ đếm ngược.");
+            } else {
+                pauseTimer();
+                timerBox.classList.add('bg-gray-200');
+                timerBox.classList.remove('bg-orange-100');
+                document.getElementById('timer-text').textContent = "Tắt";
+                speakText("Đã tắt đồng hồ.");
+            }
+        }
+
+        function updateTimerDisplay() {
+            const timerText = document.getElementById('timer-text');
+            const timerBox = document.getElementById('timer-box');
+            
+            if (!state.timerSettingEnabled) {
+                timerText.textContent = "Tắt";
+                timerBox.classList.remove('panic-active');
+                return;
+            }
+
+            timerText.textContent = `${state.timeLeft}s`;
+
+            if (state.timeLeft <= 10) {
+                timerBox.classList.add('panic-active', 'bg-red-200', 'border-red-400');
+                timerText.className = "font-extrabold text-sm md:text-lg text-red-700 animate-pulse";
+            } else {
+                timerBox.classList.remove('panic-active', 'bg-red-200', 'border-red-400');
+                timerText.className = "font-bold text-sm md:text-lg text-orange-700";
+            }
+        }
+
+        function handleTimeOut() {
+            playSound('buzz-fail');
+            
+            const q = state.questions[state.currentQuestionIdx];
+            state.questionHistory[state.currentQuestionIdx] = 'incorrect';
+            updateStarsProgress();
+
+            const modal = document.getElementById('feedback-modal');
+            const emoji = document.getElementById('feedback-emoji');
+            const title = document.getElementById('feedback-title');
+            const text = document.getElementById('feedback-text');
+            const nextBtn = document.getElementById('feedback-next-btn');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.firstElementChild.classList.remove('scale-90');
+                modal.firstElementChild.classList.add('scale-100');
+            }, 10);
+
+            emoji.textContent = '⏰';
+            title.textContent = 'Hết giờ rồi bé ơi!';
+            title.className = "kids-title text-2xl md:text-3xl font-extrabold text-red-500 mb-2";
+            text.textContent = `Hết 45 giây mất rồi! Cố gắng luyện tập để lần sau làm nhanh hơn bé nhé.`;
+            nextBtn.className = "w-full bg-orange-400 hover:bg-orange-500 text-white text-xl font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95";
+            nextBtn.textContent = "Làm tiếp câu sau 💪";
+            
+            speakText("Hết giờ mất rồi! Bé cố gắng làm nhanh hơn một chút ở câu tiếp theo nhé!");
+            
+            nextBtn.onclick = function() {
+                modal.classList.add('hidden');
+                nextQuestion();
+            };
+        }
+
+        function speakQuestion() {
+            const q = state.questions[state.currentQuestionIdx];
+            speakText(q.speech);
+        }
+
+        // VẼ THANH TIẾN TRÌNH CÂU HỎI
+        function updateStarsProgress() {
+            const track = document.getElementById('stars-track');
+            track.innerHTML = '';
+            for (let i = 0; i < state.maxQuestions; i++) {
+                const status = state.questionHistory[i];
+                const starSpan = document.createElement('span');
+                if (status === 'correct') {
+                    starSpan.textContent = '⭐';
+                    starSpan.className = "text-xl text-yellow-500 animate-bounce";
+                } else if (status === 'incorrect') {
+                    starSpan.textContent = '❌';
+                    starSpan.className = "text-xl text-red-500";
+                } else {
+                    starSpan.textContent = '☆';
+                    starSpan.className = "text-xl text-gray-300";
+                }
+                track.appendChild(starSpan);
+            }
+        }
+
+        // NẠP CHI TIẾT CÂU HỎI
+        function loadQuestion(index) {
+            state.currentQuestionIdx = index;
+            const q = state.questions[index];
+
+            document.getElementById('progress-text').textContent = `Câu hỏi: ${index + 1}/${state.maxQuestions}`;
+            document.getElementById('question-text').innerHTML = q.text;
+
+            document.getElementById('basket-left-items').innerHTML = '';
+            document.getElementById('basket-right-items').innerHTML = '';
+            document.getElementById('pool-items').innerHTML = '';
+
+            const basketLeftTitle = document.getElementById('basket-left-title');
+            const basketRightTitle = document.getElementById('basket-right-title');
+            const poolTitle = document.getElementById('pool-title');
+
+            basketLeftTitle.textContent = q.leftTitle;
+            basketRightTitle.textContent = q.rightTitle;
+            poolTitle.textContent = q.poolTitle;
+
+            updateStarsProgress();
+
+            if (q.type === 'split') {
+                document.getElementById('basket-left-counter').textContent = `0/${q.leftTarget}`;
+                document.getElementById('basket-right-counter').textContent = `0/${q.rightTarget}`;
+                document.getElementById('pool-counter').textContent = `${q.totalCount} quả`;
+                
+                // Sinh vật phẩm tại trung tâm
+                for (let i = 0; i < q.totalCount; i++) {
+                    createDraggableItem(q.fruit, 'pool-items', i);
+                }
+            } 
+            else if (q.type === 'combine') {
+                document.getElementById('basket-left-counter').textContent = `${q.leftCount}`;
+                document.getElementById('basket-right-counter').textContent = `${q.rightCount}`;
+                document.getElementById('pool-counter').textContent = `0/${q.centerTarget}`;
+
+                // Sinh vật phẩm hai bên trái và phải
+                for (let i = 0; i < q.leftCount; i++) {
+                    createDraggableItem(q.fruit, 'basket-left-items', `L${i}`);
+                }
+                for (let i = 0; i < q.rightCount; i++) {
+                    createDraggableItem(q.fruit, 'basket-right-items', `R${i}`);
+                }
+            }
+
+            setTimeout(() => {
+                speakQuestion();
+            }, 600);
+
+            if (state.timerSettingEnabled) {
+                startTimer();
+            } else {
+                pauseTimer();
+                document.getElementById('timer-text').textContent = "Tắt";
+            }
+        }
+
+        // TẠO CÁC PHẦN TỬ ĐỒ HỌA KÉO THẢ TƯƠNG THÍCH MỌI THIẾT BỊ
+        function createDraggableItem(fruitName, containerId, idSuffix) {
+            const container = document.getElementById(containerId);
+            const wrapper = document.createElement('div');
+            wrapper.className = "draggable-item select-none relative z-10 active:scale-110 active:shadow-xl transition-transform duration-100 flex items-center justify-center";
+            wrapper.id = `item-${containerId}-${idSuffix}`;
+            
+            // Vẽ SVG từ danh sách đồ họa chất lượng cao
+            wrapper.innerHTML = svgGraphics[fruitName] || svgGraphics['strawberry'];
+            
+            setupDragAndDrop(wrapper);
+            container.appendChild(wrapper);
+        }
+
+        // THUẬT TOÁN KÉO THẢ CHẠM MẠNH MẼ CHO TRẺ EM (POINTER EVENTS SYSTEM)
+        function setupDragAndDrop(el) {
+            let startX, startY;
+            let currentX = 0, currentY = 0;
+            let initialX = 0, initialY = 0;
+            let isDragging = false;
+
+            el.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                initAudioContext();
+                playSound('drag-pop');
+                
+                isDragging = true;
+                el.setPointerCapture(e.pointerId);
+                
+                startX = e.clientX;
+                startY = e.clientY;
+                
+                el.classList.remove('returning-smooth');
+                el.style.zIndex = "100";
+            });
+
+            el.addEventListener('pointermove', function(e) {
+                if (!isDragging) return;
+                
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                
+                currentX = initialX + dx;
+                currentY = initialY + dy;
+                
+                el.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) scale(1.2)`;
+            });
+
+            el.addEventListener('pointerup', function(e) {
+                if (!isDragging) return;
+                isDragging = false;
+                el.releasePointerCapture(e.pointerId);
+                el.style.zIndex = "10";
+
+                const droppedZone = checkTargetZone(e.clientX, e.clientY);
+
+                if (droppedZone) {
+                    playSound('drop-in');
+                    el.style.transform = '';
+                    document.getElementById(droppedZone).appendChild(el);
+                    updateCounters();
+                } else {
+                    el.classList.add('returning-smooth');
+                    el.style.transform = '';
+                    playSound('drag-pop');
+                }
+
+                currentX = 0;
+                currentY = 0;
+            });
+        }
+
+        function checkTargetZone(x, y) {
+            const zones = ['basket-left-items', 'basket-right-items', 'pool-items'];
+            
+            for (let id of zones) {
+                const el = document.getElementById(id);
+                const rect = el.getBoundingClientRect();
+                
+                if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+                    return id;
+                }
+            }
+            return null;
+        }
+
+        // CẬP NHẬT CÁC BADGE SỐ ĐẾM KHI KÉO VÀO GIỎ
+        function updateCounters() {
+            const q = state.questions[state.currentQuestionIdx];
+            
+            const leftCount = document.getElementById('basket-left-items').children.length;
+            const rightCount = document.getElementById('basket-right-items').children.length;
+            const centerCount = document.getElementById('pool-items').children.length;
+
+            if (q.type === 'split') {
+                document.getElementById('basket-left-counter').textContent = `${leftCount}/${q.leftTarget}`;
+                document.getElementById('basket-right-counter').textContent = `${rightCount}/${q.rightTarget}`;
+                document.getElementById('pool-counter').textContent = `${centerCount} quả`;
+                
+                if (leftCount > 0 && leftCount <= q.leftTarget) speakText(`${leftCount}`);
+            } else if (q.type === 'combine') {
+                document.getElementById('basket-left-counter').textContent = `${leftCount}`;
+                document.getElementById('basket-right-counter').textContent = `${rightCount}`;
+                document.getElementById('pool-counter').textContent = `${centerCount}/${q.centerTarget}`;
+
+                if (centerCount > 0 && centerCount <= q.centerTarget) speakText(`${centerCount}`);
+            }
+        }
+
+        function resetCurrentQuestion() {
+            playSound('drag-pop');
+            loadQuestion(state.currentQuestionIdx);
+        }
+
+        // ĐÁNH GIÁ ĐÁP ÁN KHI BÉ NHẤN NÚT "XONG RỒI"
+        function checkAnswer() {
+            const q = state.questions[state.currentQuestionIdx];
+            
+            const leftCount = document.getElementById('basket-left-items').children.length;
+            const rightCount = document.getElementById('basket-right-items').children.length;
+            const centerCount = document.getElementById('pool-items').children.length;
+
+            let isCorrect = false;
+            let successMsg = "";
+            let errorMsg = "";
+
+            if (q.type === 'split') {
+                if (leftCount === q.leftTarget && rightCount === q.rightTarget) {
+                    isCorrect = true;
+                    successMsg = `Bé giỏi tuyệt vời! 8 đã được tách thành công thành ${q.leftTarget} và ${q.rightTarget}! Sóc nhỏ vui lắm!`;
+                } else {
+                    errorMsg = `Chưa đúng rồi bé ơi! Hãy đếm lại nhé. Giỏ trái đang có ${leftCount}/${q.leftTarget} quả, giỏ phải đang có ${rightCount}/${q.rightTarget} quả. Bé xếp lại nha!`;
+                }
+            } 
+            else if (q.type === 'combine') {
+                if (centerCount === q.centerTarget && leftCount === 0 && rightCount === 0) {
+                    isCorrect = true;
+                    successMsg = `Hoan hô bé yêu! Gộp ${q.leftCount} quả ở đĩa trái và ${q.rightCount} quả ở đĩa phải lại, bé đã gộp được đúng ${q.centerTarget} quả rồi nhé!`;
+                } else {
+                    errorMsg = `Bé ơi, bé chưa gộp hết các quả rồi! Hãy gộp tất cả quả ở hai bên về giữa để đủ 8 quả nhé!`;
+                }
+            }
+
+            pauseTimer();
+
+            if (isCorrect) {
+                state.score += 10;
+                state.correctAnswersCount++;
+                state.questionHistory[state.currentQuestionIdx] = 'correct';
+                document.getElementById('score-val').textContent = state.score;
+                
+                showFeedback(true, successMsg);
+            } else {
+                playSound('buzz-fail');
+                showFeedback(false, errorMsg);
+            }
+        }
+
+        function showFeedback(isCorrect, message) {
+            const modal = document.getElementById('feedback-modal');
+            const emoji = document.getElementById('feedback-emoji');
+            const title = document.getElementById('feedback-title');
+            const text = document.getElementById('feedback-text');
+            const nextBtn = document.getElementById('feedback-next-btn');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.firstElementChild.classList.remove('scale-90');
+                modal.firstElementChild.classList.add('scale-100');
+            }, 10);
+
+            if (isCorrect) {
+                playSound('success');
+                startConfetti(); 
+
+                const cheerEmojis = ['🎉', '🧁', '🎈', '🐿️', '💖', '🌈'];
+                const cheerTitles = ['Tuyệt vời lắm!', 'Quá xuất sắc!', 'Chính xác luôn!', 'Bé siêu thông minh!'];
+
+                emoji.textContent = cheerEmojis[Math.floor(Math.random() * cheerEmojis.length)];
+                title.textContent = cheerTitles[Math.floor(Math.random() * cheerTitles.length)];
+                title.className = "kids-title text-2xl md:text-3xl font-extrabold text-emerald-500 mb-2";
+                text.textContent = message;
+                nextBtn.textContent = "Chơi Tiếp Nào! 🚀";
+                nextBtn.className = "w-full bg-gradient-to-r from-emerald-400 to-green-500 text-white text-xl font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95";
+
+                speakText(`Tuyệt vời quá bé ơi! Bé làm hoàn toàn chính xác rồi!`);
+
+                nextBtn.onclick = function() {
+                    modal.classList.add('hidden');
+                    nextQuestion();
+                };
+            } else {
+                emoji.textContent = '🐿️';
+                title.textContent = 'Bé cố gắng thêm nhé!';
+                title.className = "kids-title text-2xl md:text-3xl font-extrabold text-orange-500 mb-2";
+                text.textContent = message;
+                nextBtn.textContent = "Thử lại nào! 💪";
+                nextBtn.className = "w-full bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xl font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95";
+
+                speakText(`Ồ, chưa chính xác rồi. Bé hãy thử đếm và xếp lại một chút nhé!`);
+
+                nextBtn.onclick = function() {
+                    modal.classList.add('hidden');
+                    if (state.timerSettingEnabled) {
+                        resumeTimer();
+                    }
+                };
+            }
+        }
+
+        function nextQuestion() {
+            playSound('drag-pop');
+            const nextIdx = state.currentQuestionIdx + 1;
+
+            if (nextIdx < state.maxQuestions) {
+                loadQuestion(nextIdx);
+            } else {
+                showSummaryScreen();
+            }
+        }
+
+        // MÀN HÌNH TỔNG KẾT KHEN THƯỞNG CUỐI TRÒ CHƠI
+        function showSummaryScreen() {
+            pauseTimer();
+            showScreen('screen-summary');
+            playSound('success');
+            startConfetti();
+
+            const medal = document.getElementById('summary-medal');
+            const title = document.getElementById('summary-title');
+            const badge = document.getElementById('summary-badge');
+            const correctEl = document.getElementById('summary-correct');
+            const scoreEl = document.getElementById('summary-score');
+            const feedbackEl = document.getElementById('summary-feedback');
+
+            correctEl.textContent = `${state.correctAnswersCount}/${state.maxQuestions} câu`;
+            scoreEl.textContent = `+${state.score} ⭐`;
+
+            let titleTxt = "";
+            let badgeTxt = "";
+            let speechTxt = "";
+
+            if (state.correctAnswersCount === 5) {
+                medal.textContent = '👑';
+                titleTxt = "Đại Thiên Tài Toán Học!";
+                badgeTxt = "Hiệp Sĩ Sóc Nâu Xuất Sắc 🐿️";
+                badge.className = "text-xl text-yellow-500 font-extrabold mb-4 animate-bounce";
+                feedbackEl.textContent = "Bé quá xuất sắc! Bé đã vượt qua hoàn hảo cả 5 thử thách tách và gộp trong phạm vi 8 mà không nhầm lẫn một lần nào. Sóc Nâu vô cùng tự hào về bé!";
+                speechTxt = "Bé yêu ơi! Bé đã chơi vô cùng xuất sắc và đạt danh hiệu Hiệp Sĩ Sóc Nâu Xuất Sắc! Bé chính là một đại thiên tài toán học mầm non!";
+            } else if (state.correctAnswersCount >= 3) {
+                medal.textContent = '🥈';
+                titleTxt = "Bé Làm Giỏi Lắm!";
+                badgeTxt = "Dũng Sĩ Số Học Tài Ba 🛡️";
+                badge.className = "text-xl text-blue-500 font-extrabold mb-4";
+                feedbackEl.textContent = "Rất là chăm chỉ! Bé đã giải đúng hầu hết câu đố và giúp đỡ Sóc nâu thu hoạch đầy rổ quả ngọt. Hãy luyện tập thêm để sớm giành vương miện tuyệt đối nhé!";
+                speechTxt = `Hoan hô bé yêu! Bé đã xuất sắc giải đúng ${state.correctAnswersCount} câu hỏi và giành huy hiệu Dũng Sĩ Số Học Tài Ba. Thật đáng tự hào!`;
+            } else {
+                medal.textContent = '🌱';
+                titleTxt = "Cố Lên Bé Yêu!";
+                badgeTxt = "Mầm Non Số Học Chăm Chỉ 👶";
+                badge.className = "text-xl text-emerald-500 font-extrabold mb-4";
+                feedbackEl.textContent = "Không sao đâu nhé bé yêu! Chúng mình cùng bấm nút Chơi Lại để làm quen thêm nhiều phép tính tách gộp thú vị nữa nhé. Chăm chỉ luyện tập sẽ sớm giỏi thôi!";
+                speechTxt = "Bé đã hoàn thành lượt chơi hôm nay rồi. Chúng mình cùng luyện tập lại để hiểu rõ hơn về các phép toán đáng yêu này nhé!";
+            }
+
+            title.textContent = titleTxt;
+            badge.textContent = badgeTxt;
+
+            setTimeout(() => {
+                speakText(speechTxt);
+            }, 600);
+        }
+
+        // CÁC HÀM XỬ LÝ CHO MODAL TẠO MÃ QR & IN THẺ
+        function openQrModal() {
+            playSound('drag-pop');
+            const modal = document.getElementById('qr-modal');
+            modal.classList.remove('hidden');
+            
+            let currentUrl = window.location.href;
+            
+            // Kiểm tra xem trang web có đang chạy offline (File cục bộ hoặc Localhost)
+            const isLocal = currentUrl.startsWith('file:') || currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1');
+            const warning = document.getElementById('local-warning');
+            
+            if (isLocal) {
+                warning.classList.remove('hidden');
+                // Gợi ý một link GitHub Pages mẫu
+                currentUrl = "https://your-github-username.github.io/vuong-quoc-soc-nau";
+            } else {
+                warning.classList.add('hidden');
+            }
+            
+            document.getElementById('qr-url-input').value = currentUrl;
+            generateQrImage(currentUrl);
+        }
+
+        function closeQrModal() {
+            playSound('drag-pop');
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        function generateQrImage(url) {
+            const qrImg = document.getElementById('qr-image');
+            const linkText = document.getElementById('qr-current-link-text');
+            
+            // Sử dụng API sinh mã QR miễn phí cực kỳ nhanh chóng và rõ nét
+            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(url)}&color=4f46e5&bgcolor=ffffff`;
+            qrImg.src = qrApiUrl;
+            
+            // Rút gọn link hiển thị trên thẻ cho đẹp mắt
+            linkText.textContent = url.length > 30 ? url.substring(0, 30) + "..." : url;
+        }
+
+        function updateCustomQr() {
+            playSound('drag-pop');
+            const customUrl = document.getElementById('qr-url-input').value.trim();
+            if (customUrl) {
+                generateQrImage(customUrl);
+                speakText("Đã cập nhật mã QR của bạn!");
+            }
+        }
+
+        function copyGameUrl() {
+            playSound('drag-pop');
+            const urlToCopy = document.getElementById('qr-url-input').value;
+            
+            // Sử dụng thẻ tạm để copy hoạt động ổn định trên mọi iframe/máy tính bảng
+            const el = document.createElement('textarea');
+            el.value = urlToCopy;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            speakText("Đã sao chép đường dẫn trò chơi!");
+            
+            // Đổi hiệu ứng chữ trên nút
+            const copyBtn = event.currentTarget;
+            const originalText = copyBtn.innerHTML;
+            copyBtn.innerHTML = "✅ Đã Copy!";
+            copyBtn.classList.add('bg-green-100', 'text-green-700');
+            setTimeout(() => {
+                copyBtn.innerHTML = originalText;
+                copyBtn.classList.remove('bg-green-100', 'text-green-700');
+            }, 1500);
+        }
+
+        function printQrCard() {
+            playSound('drag-pop');
+            window.print(); // Gọi trình in ấn mặc định của trình duyệt
+        }
+
+        // HỆ THỐNG PHÁO HOA ĂN MỪNG TRÊN CANVAS
+        let confettiActive = false;
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = canvas.width / 2 + (Math.random() * 200 - 100);
+                this.y = canvas.height / 2 + (Math.random() * 200 - 100);
+                this.size = Math.random() * 8 + 4;
+                this.speedX = Math.random() * 12 - 6;
+                this.speedY = Math.random() * -12 - 4;
+                const colors = ['#FF2E93', '#FF8A08', '#FFD014', '#15F4CB', '#387ADF', '#910A67'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.gravity = 0.22;
+                this.alpha = 1;
+            }
+
+            update() {
+                this.speedY += this.gravity;
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.alpha -= 0.015;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function startConfetti() {
+            canvas.classList.remove('hidden');
+            confettiActive = true;
+            particles = [];
+            for (let i = 0; i < 110; i++) {
+                particles.push(new Particle());
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            if (!confettiActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            if (particles.length > 0) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                confettiActive = false;
+                canvas.classList.add('hidden');
+            }
+        }
+
+        // KHỞI CHẠY HỆ THỐNG
+        window.onload = function() {
+            document.body.addEventListener('click', function initOnFirstClick() {
+                initAudioContext();
+                document.body.removeEventListener('click', initOnFirstClick);
+            });
+        };
+    </script>
+</body>
+</html>
